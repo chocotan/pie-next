@@ -28,6 +28,7 @@ test('AI task tools create tasks and enforce dependencies', () => {
   assert.throws(() => updateTask(blocked, { taskId: '2', status: 'in_progress' }), /blocked by 1/)
   assert.throws(() => updateTask(blocked, { taskId: '1', addBlockedBy: ['2'] }), /cycle/)
   const ready = updateTask(updateTask(blocked, { taskId: '1', status: 'completed' }), { taskId: '2', status: 'in_progress', owner: 'agent-2' })
+  assert.deepEqual(updateTask(ready, { taskId: '2', status: 'deleted' }).map(item => item.id), ['1'])
   assert.equal(ready.find(item => item.id === '2')?.owner, 'agent-2')
   assert.deepEqual(sortTasks(ready).map(item => item.id), ['2', '1'])
 })

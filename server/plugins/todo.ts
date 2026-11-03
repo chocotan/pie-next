@@ -82,7 +82,7 @@ export function createTask(items: readonly TodoItem[], input: TaskCreateInput): 
 }
 
 export function updateTask(items: readonly TodoItem[], changes: TaskUpdateInput): TodoItem[] {
-  const next = structuredClone(items) as TodoItem[]
+  const next = items.map(item => ({ ...item, ...(item.blockedBy ? { blockedBy: [...item.blockedBy] } : {}), ...(item.metadata ? { metadata: { ...item.metadata } } : {}) }))
   const task = next.find(item => item.id === changes.taskId)
   if (!task) throw new Error(`Unknown task: ${changes.taskId}`)
   if (changes.status === 'deleted') {
@@ -189,7 +189,8 @@ export const TodoExtension = defineExtension({
           doc.items = updateTask(doc.items, args)
           doc.updatedAt = api.now()
           receipt.applied = true
-          receipt.output = JSON.stringify(args.status === 'deleted' ? { taskId: args.taskId, status: 'deleted' } : publicTask(doc.items.find(item => item.id === args.taskId)!), null, 2)
+          const updated = args.status === 'deleted' ? undefined : doc.items.find(item => item.id === args.taskId)
+          receipt.output = JSON.stringify(updated ? publicTask(updated) : { taskId: args.taskId, status: 'deleted' }, null, 2)
           return receipt.output
         }, context)
         return textResult(output)
